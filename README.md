@@ -50,7 +50,8 @@ EntropyLab is a Python and Streamlit applied-cryptography workbench built for *I
 │   ├── 5_Stats_NIST.py         # NIST SP 800-22 suite (good vs known-bad inputs)
 │   ├── 6_Learn_NRBG_DRBG.py    # SP 800-90A/B/C architecture diagram & live DRBG demo
 │   ├── 7_Tests_Log.py          # 15-case live verification runner + activity.log viewer
-│   └── 8_Bonus_Lab.py          # RANDU 3D, bitmap, NRBG sim, benchmarks, PDF export
+│   ├── 8_Bonus_Lab.py          # RANDU 3D, bitmap, NRBG sim, benchmarks, PDF export
+│   └── 9_Docs_Glossary.py      # Zero-knowledge guide, crack-time calculator & docs viewer
 ├── core/                       # Pure Python/NumPy/SciPy logic (zero Streamlit imports)
 │   ├── logger.py
 │   ├── verification.py
