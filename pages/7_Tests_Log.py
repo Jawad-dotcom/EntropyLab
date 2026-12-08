@@ -5,83 +5,61 @@ import streamlit as st
 
 from core.logger import clear_logs, get_log_text, log_event, read_logs
 from core.verification import run_verification_suite
-from ui_components import apply_ui_polish, step_header
+from ui_components import ICON_PATH, apply_ui_polish, page_banner, step_header
 
-st.set_page_config(page_title="EntropyLab", layout="wide")
+st.set_page_config(page_title="EntropyLab", page_icon=str(ICON_PATH) if ICON_PATH.exists() else None, layout="wide")
 apply_ui_polish()
-
-st.title("7. Automated Tests & Sanitized Activity Log")
-st.caption(
-    "Execute live expected-vs-actual checks across every module and inspect or download "
-    "`logs/activity.log` (fingerprints only—never raw secrets)."
+page_banner(
+    "7. Automated Tests & Activity Log",
+    "Run 15 live expected-vs-actual checks and inspect or download the sanitized `activity.log`.",
 )
 
-tab_tests, tab_logs = st.tabs(["Automated Verification Suite", "Sanitized Activity Log"])
+tab_tests, tab_logs = st.tabs(["Verification Suite", "Activity Log"])
 
 with tab_tests:
-    col_in, col_proc, col_out = st.columns([0.85, 0.95, 1.65], gap="medium")
-
+    col_in, col_right = st.columns([0.85, 2.0], gap="large")
     with col_in:
         with st.container(border=True):
-            step_header(1, "Input")
-            st.write(
-                "Runs 15 live test cases covering Logger safety, MTGen/SecureGen, "
-                "Basic Stats, Keys, MT19937 Cracker, HMAC_DRBG, and NIST SP 800-22."
-            )
+            step_header(1, "Test Runner")
+            st.write("Executes 15 live checks across Logger, Generators, Stats, Keys, MT19937 Cracker, HMAC_DRBG, and NIST SP 800-22.")
             run_tests_clicked = st.button("Run Tests", type="primary", use_container_width=True)
 
     if run_tests_clicked:
         report = run_verification_suite()
         st.session_state["gui_test_report"] = report
-        log_event(
-            "TEST_SUITE",
-            "EntropyLab Verification",
-            f"{report['total']} cases",
-            f"{report['passed']}/{report['total']} PASS",
-        )
+        log_event("TEST_SUITE", "EntropyLab Verification", f"{report['total']} cases", f"{report['passed']}/{report['total']} PASS")
 
     report = st.session_state.get("gui_test_report")
 
-    with col_proc:
+    with col_right:
         with st.container(border=True):
-            step_header(2, "Processing")
+            step_header(2, "Execution Summary")
             if report is None:
-                st.write("Click **Run Tests** to execute the live verification suite.")
+                st.write("Click **Run Tests** on the left.")
             else:
-                st.markdown(
-                    f"""
-                    - Executed **{report['total']} live checks** directly against `core/` modules.
-                    - Verified expected vs actual outcomes for valid, boundary, and bad inputs.
-                    - Logged summary status (`{report['passed']}/{report['total']} PASS`) to `activity.log`.
-                    """
-                )
-                st.caption("Run `pytest -v` in terminal for the full 31-test unit suite.")
+                st.write(f"Executed **{report['total']} live checks** against `core/` modules and logged the summary.")
 
-    with col_out:
         with st.container(border=True):
-            step_header(3, "Output")
+            step_header(3, "Test Results (Expected vs Actual)")
             if report is None:
-                st.info("No test run executed yet. Click **Run Tests** to begin.")
+                st.info("Click **Run Tests** to display the PASS/FAIL table.")
             else:
                 m1, m2, m3 = st.columns(3)
-                m1.metric("Total Cases", report["total"])
+                m1.metric("Total", report["total"])
                 m2.metric("Passed", report["passed"])
                 m3.metric("Failed", report["failed"])
-
                 if report["all_passed"]:
-                    st.success(f"ALL {report['total']} VERIFICATION CASES PASSED")
+                    st.success(f"ALL {report['total']} TESTS PASSED")
                 else:
-                    st.error(f"{report['failed']} verification case(s) FAILED")
-
+                    st.error(f"{report['failed']} TEST(S) FAILED")
                 st.dataframe(pd.DataFrame(report["cases"]), use_container_width=True, hide_index=True)
 
 with tab_logs:
-    col_lin, col_lproc, col_lout = st.columns([0.9, 1.0, 1.6], gap="medium")
-
+    col_lin, col_lright = st.columns([0.9, 1.95], gap="large")
     with col_lin:
         with st.container(border=True):
-            step_header(1, "Input")
-            newest_first = st.checkbox("Show newest entries first", value=True)
+            step_header(1, "Log Controls")
+            newest_first = st.checkbox("Newest entries first", value=True)
             entries_all = read_logs(newest_first=newest_first)
             ops = ["All"] + sorted({e["operation"] for e in entries_all})
             op_filter = st.selectbox("Filter by Operation", ops)
@@ -99,26 +77,15 @@ with tab_logs:
                 st.success("Activity log cleared.")
                 st.rerun()
 
-    with col_lproc:
+    with col_lright:
         with st.container(border=True):
-            step_header(2, "Processing")
-            st.markdown(
-                """
-                - Reads `logs/activity.log` via `core/logger.py`.
-                - Enforces 5-column pipe format: `timestamp | operation | algorithm | length | result`.
-                - Key events store only `sha256:<8hex>` fingerprints—never raw keys, seeds, or PEM text.
-                """
-            )
+            step_header(2, "Audit Policy")
+            st.write("Format: `timestamp | operation | algorithm | length | result`. Keys log SHA-256 8-hex fingerprints only.")
 
-    with col_lout:
         with st.container(border=True):
-            step_header(3, "Output")
-            filtered = (
-                entries_all
-                if op_filter == "All"
-                else [e for e in entries_all if e["operation"] == op_filter]
-            )
-            st.metric("Matching Events", len(filtered))
+            step_header(3, "Recorded Events")
+            filtered = entries_all if op_filter == "All" else [e for e in entries_all if e["operation"] == op_filter]
+            st.metric("Entries Shown", len(filtered))
             if filtered:
                 st.dataframe(pd.DataFrame(filtered), use_container_width=True, hide_index=True)
             else:

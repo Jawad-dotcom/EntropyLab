@@ -8,22 +8,20 @@ from core.generators import HMACDRBG, MTGen, SecureGen
 from core.logger import log_event
 from core.stats.basic import analyze_bytes
 from core.stats.nist_tests import run_nist_suite
-from ui_components import apply_ui_polish, step_header
+from ui_components import ICON_PATH, apply_ui_polish, page_banner, step_header, style_plotly
 
-st.set_page_config(page_title="EntropyLab", layout="wide")
-apply_ui_polish()
-
-st.title("2. Compare: `random` vs `secrets` vs `HMAC_DRBG`")
-st.caption(
-    "Compare statistical quality, histograms, NIST SP 800-22 p-values, and cryptographic "
-    "security across `MTGen`, `SecureGen`, and `HMAC_DRBG`."
+st.set_page_config(page_title="EntropyLab", page_icon=str(ICON_PATH) if ICON_PATH.exists() else None, layout="wide")
+palette = apply_ui_polish()
+page_banner(
+    "2. Compare Generators",
+    "Evaluate `random` (MT19937), `secrets` (OS CSPRNG), and `HMAC_DRBG` across descriptive stats, NIST tests, and security.",
 )
 
-col_in, col_proc, col_out = st.columns([0.9, 1.0, 1.6], gap="medium")
+col_in, col_right = st.columns([0.9, 2.0], gap="large")
 
 with col_in:
     with st.container(border=True):
-        step_header(1, "Input")
+        step_header(1, "Sample Configuration")
         sample_bytes = st.slider(
             "Sample size (bytes per generator)",
             min_value=512,
@@ -31,12 +29,12 @@ with col_in:
             value=4096,
             step=512,
         )
-        seed_text = st.text_input("MTGen seed (int or text)", value="2026")
+        seed_text = st.text_input("MTGen seed", value="2026")
         compare_clicked = st.button("Run Comparison", type="primary", use_container_width=True)
 
 if compare_clicked:
     if not seed_text.strip():
-        st.error("Please enter a non-empty seed for MTGen.")
+        st.error("Please enter a seed for MTGen.")
     else:
         try:
             try:
@@ -58,106 +56,83 @@ if compare_clicked:
 
             st.session_state["compare_result"] = {
                 "sample_bytes": sample_bytes,
-                "mt": mt_stats,
-                "sec": sec_stats,
-                "drbg": drbg_stats,
-                "mt_nist": mt_nist,
-                "sec_nist": sec_nist,
-                "drbg_nist": drbg_nist,
+                "mt": mt_stats, "sec": sec_stats, "drbg": drbg_stats,
+                "mt_nist": mt_nist, "sec_nist": sec_nist, "drbg_nist": drbg_nist,
             }
             log_event(
                 "COMPARE",
                 "MTGen vs SecureGen vs HMAC_DRBG",
                 f"{sample_bytes} bytes each",
-                (
-                    f"NIST MT={mt_nist['passed_count']}/5, "
-                    f"SEC={sec_nist['passed_count']}/5, "
-                    f"DRBG={drbg_nist['passed_count']}/5"
-                ),
+                f"NIST MT={mt_nist['passed_count']}/5, SEC={sec_nist['passed_count']}/5, DRBG={drbg_nist['passed_count']}/5",
             )
         except (ValueError, TypeError) as exc:
             st.error(f"Comparison error: {exc}")
 
 comp = st.session_state.get("compare_result")
 
-with col_proc:
+with col_right:
     with st.container(border=True):
-        step_header(2, "Processing")
+        step_header(2, "Execution Pipeline")
         if comp is None:
             st.write("Choose a sample size and click **Run Comparison**.")
         else:
-            st.markdown(
-                f"""
-                - Generated **{comp['sample_bytes']:,} bytes** ({comp['sample_bytes']*8:,} bits) from:
-                  1. `MTGen` (`random`, non-cryptographic MT19937)
-                  2. `SecureGen` (`secrets`, OS kernel CSPRNG)
-                  3. `HMACDRBG` (SP 800-90A HMAC-SHA256 seeded from `os.urandom`)
-                - Computed descriptive stats, entropy, autocorrelation, chi-square, and all 5 NIST SP 800-22 tests.
-                """
+            st.write(
+                f"Generated **{comp['sample_bytes']:,} bytes** from `MTGen`, `SecureGen`, and `HMACDRBG`, "
+                "then ran descriptive statistics, chi-square uniformity, and 5 NIST SP 800-22 tests."
             )
             st.info(
-                "**Takeaway:** `MTGen` usually passes statistical tests just like `SecureGen`! "
-                "Statistics verify distribution balance, **not** resistance to state-recovery attacks (see Page 4)."
+                "`MTGen` usually passes statistical uniformity tests just like `SecureGen`. "
+                "Statistical tests measure distribution balance, not resistance to state recovery."
             )
 
-with col_out:
     with st.container(border=True):
-        step_header(3, "Output")
+        step_header(3, "Comparison Output")
         if comp is None:
-            st.info("Run a comparison to inspect tables, NIST results, and histograms.")
+            st.info("Comparison metrics, NIST p-values, and histogram overlay will appear here.")
         else:
             mt_s, sec_s, drbg_s = comp["mt"], comp["sec"], comp["drbg"]
             rows = [
-                ("Mean (ideal 127.5)", f"{mt_s['mean']:.3f}", f"{sec_s['mean']:.3f}", f"{drbg_s['mean']:.3f}"),
-                ("Variance (ideal 5461.25)", f"{mt_s['variance']:.1f}", f"{sec_s['variance']:.1f}", f"{drbg_s['variance']:.1f}"),
-                ("Std Dev (ideal 73.90)", f"{mt_s['std_dev']:.3f}", f"{sec_s['std_dev']:.3f}", f"{drbg_s['std_dev']:.3f}"),
-                ("Shannon Entropy (bits/byte)", f"{mt_s['shannon_entropy_byte']:.4f}", f"{sec_s['shannon_entropy_byte']:.4f}", f"{drbg_s['shannon_entropy_byte']:.4f}"),
-                ("Min-Entropy (bits/byte)", f"{mt_s['min_entropy_byte']:.4f}", f"{sec_s['min_entropy_byte']:.4f}", f"{drbg_s['min_entropy_byte']:.4f}"),
+                ("Mean (ideal 127.5)", f"{mt_s['mean']:.2f}", f"{sec_s['mean']:.2f}", f"{drbg_s['mean']:.2f}"),
+                ("Std Dev (ideal 73.9)", f"{mt_s['std_dev']:.2f}", f"{sec_s['std_dev']:.2f}", f"{drbg_s['std_dev']:.2f}"),
+                ("Shannon Entropy (max 8.0)", f"{mt_s['shannon_entropy_byte']:.3f}", f"{sec_s['shannon_entropy_byte']:.3f}", f"{drbg_s['shannon_entropy_byte']:.3f}"),
+                ("Min-Entropy (max 8.0)", f"{mt_s['min_entropy_byte']:.3f}", f"{sec_s['min_entropy_byte']:.3f}", f"{drbg_s['min_entropy_byte']:.3f}"),
                 ("Monobit 1s Ratio (ideal 0.50)", f"{mt_s['monobit']['one_ratio']:.4f}", f"{sec_s['monobit']['one_ratio']:.4f}", f"{drbg_s['monobit']['one_ratio']:.4f}"),
-                ("Lag-1 Autocorrelation", f"{mt_s['lag1_autocorrelation']:.4f}", f"{sec_s['lag1_autocorrelation']:.4f}", f"{drbg_s['lag1_autocorrelation']:.4f}"),
+                ("Lag-1 Autocorr (ideal 0.0)", f"{mt_s['lag1_autocorrelation']:.4f}", f"{sec_s['lag1_autocorrelation']:.4f}", f"{drbg_s['lag1_autocorrelation']:.4f}"),
                 ("Chi-Square p-value", f"{mt_s['chi_square']['p_value']:.4f}", f"{sec_s['chi_square']['p_value']:.4f}", f"{drbg_s['chi_square']['p_value']:.4f}"),
-                ("Cryptographic Security", "BROKEN (MT19937)", "SECURE (OS CSPRNG)", "SECURE (Educational SP 800-90A)"),
+                ("Cryptographic Security", "BROKEN (MT19937)", "SECURE (OS CSPRNG)", "SECURE (Educational)"),
             ]
             st.dataframe(
-                pd.DataFrame(rows, columns=["Metric", "MTGen (random)", "SecureGen (secrets)", "HMAC_DRBG (SHA-256)"]),
+                pd.DataFrame(rows, columns=["Metric", "MTGen (random)", "SecureGen (secrets)", "HMAC_DRBG"]),
                 use_container_width=True,
                 hide_index=True,
             )
 
-            st.markdown("#### NIST SP 800-22 Subset (PASS if p >= 0.01)")
-            nist_rows = []
-            for t_mt, t_sec, t_drbg in zip(
-                comp["mt_nist"]["tests"],
-                comp["sec_nist"]["tests"],
-                comp["drbg_nist"]["tests"],
-            ):
-                nist_rows.append(
+            tab_nist, tab_chart = st.tabs(["NIST SP 800-22 Table", "Histogram Overlay"])
+            with tab_nist:
+                nist_rows = [
                     {
-                        "NIST Test": t_mt["test"],
-                        "MTGen": f"{t_mt['p_value']:.4f} ({'PASS' if t_mt['passed'] else 'FAIL'})",
-                        "SecureGen": f"{t_sec['p_value']:.4f} ({'PASS' if t_sec['passed'] else 'FAIL'})",
-                        "HMAC_DRBG": f"{t_drbg['p_value']:.4f} ({'PASS' if t_drbg['passed'] else 'FAIL'})",
+                        "NIST Test": t1["test"],
+                        "MTGen": f"{t1['p_value']:.4f} ({'PASS' if t1['passed'] else 'FAIL'})",
+                        "SecureGen": f"{t2['p_value']:.4f} ({'PASS' if t2['passed'] else 'FAIL'})",
+                        "HMAC_DRBG": f"{t3['p_value']:.4f} ({'PASS' if t3['passed'] else 'FAIL'})",
                     }
-                )
-            st.dataframe(pd.DataFrame(nist_rows), use_container_width=True, hide_index=True)
+                    for t1, t2, t3 in zip(
+                        comp["mt_nist"]["tests"],
+                        comp["sec_nist"]["tests"],
+                        comp["drbg_nist"]["tests"],
+                    )
+                ]
+                st.dataframe(pd.DataFrame(nist_rows), use_container_width=True, hide_index=True)
 
-            fig = go.Figure()
-            fig.add_trace(
-                go.Bar(x=mt_s["histogram"]["bin_centers"], y=mt_s["histogram"]["counts"], name="MTGen", opacity=0.55)
-            )
-            fig.add_trace(
-                go.Bar(x=sec_s["histogram"]["bin_centers"], y=sec_s["histogram"]["counts"], name="SecureGen", opacity=0.55)
-            )
-            fig.add_trace(
-                go.Bar(x=drbg_s["histogram"]["bin_centers"], y=drbg_s["histogram"]["counts"], name="HMAC_DRBG", opacity=0.55)
-            )
-            fig.update_layout(
-                barmode="overlay",
-                template="plotly_dark",
-                title="Byte Value Histogram Overlay (16 bins)",
-                xaxis_title="Byte Value (0-255)",
-                yaxis_title="Count",
-                height=300,
-                margin=dict(l=20, r=20, t=45, b=20),
-            )
-            st.plotly_chart(fig, use_container_width=True)
+            with tab_chart:
+                fig = go.Figure()
+                fig.add_trace(go.Bar(x=mt_s["histogram"]["bin_centers"], y=mt_s["histogram"]["counts"], name="MTGen", opacity=0.55, marker_color="#F87171"))
+                fig.add_trace(go.Bar(x=sec_s["histogram"]["bin_centers"], y=sec_s["histogram"]["counts"], name="SecureGen", opacity=0.55, marker_color=palette["accent"]))
+                fig.add_trace(go.Bar(x=drbg_s["histogram"]["bin_centers"], y=drbg_s["histogram"]["counts"], name="HMAC_DRBG", opacity=0.55, marker_color=palette["secondary"]))
+                fig.update_layout(
+                    barmode="overlay",
+                    title="Byte Distribution Overlay (16 bins)",
+                    xaxis_title="Byte Value (0-255)",
+                    yaxis_title="Count",
+                )
+                st.plotly_chart(style_plotly(fig, height=300), use_container_width=True)

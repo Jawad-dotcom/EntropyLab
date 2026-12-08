@@ -7,30 +7,28 @@ import streamlit as st
 from core.generators import HMACDRBG, MTGen, SecureGen
 from core.logger import log_event
 from core.stats.nist_tests import run_nist_suite
-from ui_components import apply_ui_polish, step_header
+from ui_components import ICON_PATH, apply_ui_polish, page_banner, step_header, style_plotly
 
-st.set_page_config(page_title="EntropyLab", layout="wide")
-apply_ui_polish()
-
-st.title("5. Stats & NIST SP 800-22 Suite")
-st.caption(
-    "Evaluate bitstreams using our from-scratch implementation of 5 NIST SP 800-22 tests. "
-    "A test passes when p >= 0.01."
+st.set_page_config(page_title="EntropyLab", page_icon=str(ICON_PATH) if ICON_PATH.exists() else None, layout="wide")
+palette = apply_ui_polish()
+page_banner(
+    "5. NIST SP 800-22 Statistical Suite",
+    "From-scratch implementation of 5 NIST randomness tests. Pass threshold: p >= 0.01.",
 )
 
-col_in, col_proc, col_out = st.columns([0.95, 1.0, 1.5], gap="medium")
+col_in, col_right = st.columns([0.95, 1.9], gap="large")
 
 with col_in:
     with st.container(border=True):
-        step_header(1, "Input")
+        step_header(1, "Bitstream Source")
         source_choice = st.selectbox(
-            "Bitstream Source",
+            "Input Source",
             [
-                "SecureGen (secrets / OS CSPRNG)",
-                "HMAC_DRBG (SHA-256 / SP 800-90A)",
-                "MTGen (random / MT19937)",
+                "SecureGen (secrets)",
+                "HMAC_DRBG (SP 800-90A)",
+                "MTGen (random)",
                 "Known-Bad: All Zeros (0x00...)",
-                "Known-Bad: Alternating Bits (0101...)",
+                "Known-Bad: Alternating (0101...)",
                 "Custom Bitstring ('0' and '1')",
             ],
         )
@@ -44,15 +42,11 @@ with col_in:
         )
         custom_bits = ""
         if source_choice.startswith("Custom"):
-            custom_bits = st.text_area(
-                "Enter bitstring (>= 128 bits of '0' and '1')",
-                value="01" * 100,
-                height=120,
-            )
+            custom_bits = st.text_area("Paste bits (>= 128 bits)", value="01" * 100, height=110)
 
         block_size = st.selectbox("Block Frequency M (bits)", [20, 64, 128, 256], index=2)
         apen_m = st.selectbox("Approximate Entropy m (bits)", [2, 3, 4], index=0)
-        run_clicked = st.button("Run NIST SP 800-22 Suite", type="primary", use_container_width=True)
+        run_clicked = st.button("Run NIST Tests", type="primary", use_container_width=True)
 
 if run_clicked:
     try:
@@ -76,62 +70,34 @@ if run_clicked:
             if len(cleaned) < 128:
                 raise ValueError("Custom bitstring must be at least 128 bits long.")
             if int(block_size) > len(cleaned):
-                raise ValueError(
-                    f"Block size M ({int(block_size)}) exceeds bitstring length ({len(cleaned)}). "
-                    "Choose a smaller M or paste more bits."
-                )
+                raise ValueError(f"Block size M ({int(block_size)}) exceeds bitstring length ({len(cleaned)}).")
             bitdata = cleaned
             src_label = "Custom-Bits"
 
-        suite = run_nist_suite(
-            bitdata,
-            block_size=int(block_size),
-            apen_m=int(apen_m),
-        )
-        st.session_state["nist_suite_result"] = {
-            "source": src_label,
-            "suite": suite,
-        }
-        log_event(
-            "NIST_800_22",
-            src_label,
-            f"{suite['n_bits']} bits",
-            f"{suite['passed_count']}/{suite['total_tests']} PASS",
-        )
+        suite = run_nist_suite(bitdata, block_size=int(block_size), apen_m=int(apen_m))
+        st.session_state["nist_suite_result"] = {"source": src_label, "suite": suite}
+        log_event("NIST_800_22", src_label, f"{suite['n_bits']} bits", f"{suite['passed_count']}/{suite['total_tests']} PASS")
     except (ValueError, TypeError) as exc:
         st.error(f"NIST test error: {exc}")
 
 res = st.session_state.get("nist_suite_result")
 
-with col_proc:
+with col_right:
     with st.container(border=True):
-        step_header(2, "Processing")
-        st.markdown(
-            """
-            Implemented from NIST SP 800-22 Rev. 1a equations:
-            1. **Monobit (§2.1):** Global 0 vs 1 balance
-            2. **Block Frequency (§2.2):** Local bias across M-bit chunks
-            3. **Runs (§2.3):** Transition oscillation rate
-            4. **Cumulative Sums (§2.13):** Random-walk excursion
-            5. **Approximate Entropy (§2.12):** Multi-bit pattern complexity
-            """
-        )
-        st.warning(
-            "**Honest Limit:** Passing all 5 tests is statistical evidence against bias, "
-            "**not** proof of cryptographic security."
-        )
+        step_header(2, "Tests Executed")
+        st.write("Evaluates **Monobit (§2.1)**, **Block Frequency (§2.2)**, **Runs (§2.3)**, **Cumulative Sums (§2.13)**, and **Approximate Entropy (§2.12)**.")
+        st.caption("Passing NIST statistical tests is evidence against bias, not proof of cryptographic unpredictability.")
 
-with col_out:
     with st.container(border=True):
-        step_header(3, "Output")
+        step_header(3, "p-Value Table & Chart")
         if res is None:
-            st.info("Choose a bitstream source and click **Run NIST SP 800-22 Suite**.")
+            st.info("Select an input source and click **Run NIST Tests**.")
         else:
             suite = res["suite"]
             if suite["all_passed"]:
                 st.success(f"{res['source']}: {suite['passed_count']}/{suite['total_tests']} PASSED (p >= 0.01)")
             else:
-                st.error(f"{res['source']}: Only {suite['passed_count']}/{suite['total_tests']} passed — non-randomness detected!")
+                st.error(f"{res['source']}: {suite['passed_count']}/{suite['total_tests']} passed — non-randomness detected.")
 
             rows = [
                 {
@@ -140,30 +106,18 @@ with col_out:
                     "Statistic": round(t["statistic"], 4),
                     "p-value": f"{t['p_value']:.6f}",
                     "Result": "PASS" if t["passed"] else "FAIL",
-                    "Details": t["note"],
+                    "Notes": t["note"],
                 }
                 for t in suite["tests"]
             ]
             st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
-            df_plot = pd.DataFrame(
-                {
-                    "Test": [t["test"] for t in suite["tests"]],
-                    "p_value": [t["p_value"] for t in suite["tests"]],
-                }
-            )
             fig = px.bar(
-                df_plot,
-                x="Test",
-                y="p_value",
-                title=f"NIST SP 800-22 p-values ({res['source']}, n={suite['n_bits']:,} bits)",
-                template="plotly_dark",
+                pd.DataFrame({"Test": [t["test"] for t in suite["tests"]], "p_value": [t["p_value"] for t in suite["tests"]]}),
+                x="Test", y="p_value",
+                title=f"p-values ({res['source']}, {suite['n_bits']:,} bits)",
+                color_discrete_sequence=[palette["accent"]],
             )
-            fig.add_hline(
-                y=0.01,
-                line_dash="dash",
-                line_color="#FF4B4B",
-                annotation_text="alpha = 0.01",
-            )
-            fig.update_layout(yaxis_range=[0, 1.05], height=290, margin=dict(l=20, r=20, t=45, b=20))
-            st.plotly_chart(fig, use_container_width=True)
+            fig.add_hline(y=0.01, line_dash="dash", line_color="#FF4B4B", annotation_text="alpha = 0.01")
+            fig.update_layout(yaxis_range=[0, 1.05])
+            st.plotly_chart(style_plotly(fig, height=280), use_container_width=True)

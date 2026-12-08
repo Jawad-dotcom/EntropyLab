@@ -7,154 +7,100 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from core.generators import HMACDRBG, ReseedRequiredError
-from ui_components import apply_ui_polish
+from ui_components import ICON_PATH, apply_ui_polish, page_banner, style_plotly
 
-st.set_page_config(page_title="EntropyLab", layout="wide")
-apply_ui_polish()
-
-st.title("6. Learn: NRBG vs DRBG & Cryptographic Randomness")
-st.caption(
-    "Understand how Non-Deterministic Random Bit Generators (SP 800-90B) and Deterministic "
-    "Random Bit Generators (SP 800-90A) combine to generate safe cryptographic keys."
+st.set_page_config(page_title="EntropyLab", page_icon=str(ICON_PATH) if ICON_PATH.exists() else None, layout="wide")
+palette = apply_ui_polish()
+page_banner(
+    "6. NRBG vs DRBG Architecture",
+    "How physical entropy sources (SP 800-90B) and deterministic generators (SP 800-90A) combine for key generation.",
 )
 
 
 def _build_rbg_flow_diagram() -> go.Figure:
-    """Build a Plotly dark-theme architecture diagram of NRBG -> Conditioning -> DRBG -> Keys."""
+    """Build a Plotly architecture diagram of NRBG -> Conditioning -> DRBG -> Keys."""
     fig = go.Figure()
 
     boxes = [
-        (0.5, 2.2, "1. NRBG Noise Source<br><sub>(SP 800-90B: Timing/HW)</sub>", "#1F6FEB"),
-        (2.5, 2.2, "2. Health Tests<br><sub>(RCT & APT Checks)</sub>", "#238636"),
-        (4.5, 2.2, "3. Conditioning<br><sub>(SHA-256 / HMAC)</sub>", "#8957E5"),
-        (6.5, 2.2, "4. Full-Entropy Seed<br><sub>(Entropy + Nonce)</sub>", "#D29922"),
-        (8.5, 2.2, "5. DRBG Engine<br><sub>(SP 800-90A HMAC_DRBG)</sub>", "#00A884"),
-        (10.5, 2.2, "6. Cryptographic Keys<br><sub>(AES, RSA, Ed25519, HKDF)</sub>", "#DA3633"),
+        (0.5, 2.2, "1. NRBG Noise<br><sub>(SP 800-90B)</sub>", "#1F6FEB"),
+        (2.5, 2.2, "2. Health Tests<br><sub>(RCT & APT)</sub>", "#238636"),
+        (4.5, 2.2, "3. Conditioning<br><sub>(SHA-256)</sub>", "#8957E5"),
+        (6.5, 2.2, "4. Seed<br><sub>(Full Entropy)</sub>", "#D29922"),
+        (8.5, 2.2, "5. DRBG<br><sub>(SP 800-90A)</sub>", palette["accent"]),
+        (10.5, 2.2, "6. Keys<br><sub>(AES / RSA / Ed)</sub>", "#DA3633"),
     ]
 
     for x, y, label, border_color in boxes:
         fig.add_shape(
-            type="rect",
-            x0=x - 0.85,
-            y0=y - 0.55,
-            x1=x + 0.85,
-            y1=y + 0.55,
-            line=dict(color=border_color, width=2.5),
-            fillcolor="#161B22",
+            type="rect", x0=x - 0.85, y0=y - 0.55, x1=x + 0.85, y1=y + 0.55,
+            line=dict(color=border_color, width=2.5), fillcolor=palette["bg"],
         )
-        fig.add_annotation(
-            x=x,
-            y=y,
-            text=label,
-            showarrow=False,
-            font=dict(color="#F0F6FC", size=12),
-            align="center",
-        )
+        fig.add_annotation(x=x, y=y, text=label, showarrow=False, font=dict(color=palette["text"], size=12), align="center")
 
     for idx in range(len(boxes) - 1):
         fig.add_annotation(
-            x=boxes[idx + 1][0] - 0.86,
-            y=2.2,
-            ax=boxes[idx][0] + 0.86,
-            ay=2.2,
-            xref="x",
-            yref="y",
-            axref="x",
-            ayref="y",
-            showarrow=True,
-            arrowhead=3,
-            arrowsize=1.2,
-            arrowwidth=2,
-            arrowcolor="#8B949E",
+            x=boxes[idx + 1][0] - 0.86, y=2.2, ax=boxes[idx][0] + 0.86, ay=2.2,
+            xref="x", yref="y", axref="x", ayref="y",
+            showarrow=True, arrowhead=3, arrowsize=1.2, arrowwidth=2, arrowcolor=palette["muted"],
         )
 
     fig.add_shape(
-        type="path",
-        path="M 0.5 1.65 L 0.5 0.95 L 8.5 0.95 L 8.5 1.60",
-        line=dict(color="#00D4AA", width=2, dash="dot"),
+        type="path", path="M 0.5 1.65 L 0.5 0.95 L 8.5 0.95 L 8.5 1.60",
+        line=dict(color=palette["accent"], width=2, dash="dot"),
     )
     fig.add_annotation(
-        x=8.5,
-        y=1.65,
-        ax=8.5,
-        ay=1.35,
-        xref="x",
-        yref="y",
-        axref="x",
-        ayref="y",
-        showarrow=True,
-        arrowhead=3,
-        arrowsize=1.2,
-        arrowwidth=2,
-        arrowcolor="#00D4AA",
+        x=8.5, y=1.65, ax=8.5, ay=1.35,
+        xref="x", yref="y", axref="x", ayref="y",
+        showarrow=True, arrowhead=3, arrowsize=1.2, arrowwidth=2, arrowcolor=palette["accent"],
     )
     fig.add_annotation(
-        x=4.5,
-        y=0.72,
+        x=4.5, y=0.72,
         text="Periodic Reseed / Prediction Resistance (fresh NRBG entropy when reseed_counter reaches limit)",
-        showarrow=False,
-        font=dict(color="#00D4AA", size=12),
+        showarrow=False, font=dict(color=palette["accent"], size=12),
     )
 
     fig.update_xaxes(range=[-0.6, 11.6], visible=False)
     fig.update_yaxes(range=[0.35, 3.1], visible=False)
-    fig.update_layout(
-        template="plotly_dark",
-        paper_bgcolor="#0E1117",
-        plot_bgcolor="#0E1117",
-        height=290,
-        margin=dict(l=10, r=10, t=25, b=10),
-        title="End-to-End Cryptographic RBG Architecture (NIST SP 800-90A / 90B / 90C)",
-    )
-    return fig
+    fig.update_layout(title="NRBG -> Conditioning -> Seed -> DRBG -> Keys (NIST SP 800-90A/B/C)")
+    return style_plotly(fig, height=280)
 
 
 with st.container(border=True):
-    st.subheader("1. System Architecture Flow (NRBG -> Conditioning -> Seed -> DRBG -> Keys)")
     st.plotly_chart(_build_rbg_flow_diagram(), use_container_width=True)
 
 col_left, col_right = st.columns(2, gap="medium")
 
 with col_left:
     with st.container(border=True):
-        st.subheader("2. NRBG vs DRBG Comparison")
+        st.subheader("NRBG vs DRBG")
         comp_rows = [
-            ("Standard", "NIST SP 800-90B (Entropy Sources)", "NIST SP 800-90A (DRBG Mechanisms)"),
-            ("Randomness Source", "Physical entropy (CPU jitter, hardware noise, interrupts)", "Deterministic math (HMAC-SHA256, Hash, AES-CTR) + secret seed"),
-            ("Reproducible?", "No — non-deterministic", "Yes — same seed & inputs give same outputs"),
-            ("Throughput", "Slow / limited by hardware rate", "Very fast once seeded"),
-            ("Main Role", "Supply unpredictable seed & reseed entropy", "Stretch a short seed into unlimited key/nonce bits"),
-            ("Primary Checks", "Min-entropy & health tests (RCT/APT)", "CAVP vectors, reseed counter, state wiping"),
+            ("Standard", "SP 800-90B", "SP 800-90A"),
+            ("Source", "Physical noise (timing/HW)", "Math (HMAC-SHA256) + seed"),
+            ("Deterministic?", "No", "Yes (given same seed)"),
+            ("Speed", "Slow", "High throughput"),
+            ("Role", "Supply fresh seed entropy", "Expand seed into keys"),
         ]
-        st.dataframe(
-            pd.DataFrame(comp_rows, columns=["Property", "NRBG (True Entropy Source)", "DRBG (Cryptographic PRNG)"]),
-            use_container_width=True,
-            hide_index=True,
-        )
+        st.dataframe(pd.DataFrame(comp_rows, columns=["Property", "NRBG", "DRBG"]), use_container_width=True, hide_index=True)
 
 with col_right:
     with st.container(border=True):
-        st.subheader("3. Core Security Properties")
+        st.subheader("Core Security Properties")
         st.markdown(
             """
-            - **Conditioning:** Raw hardware jitter is biased; hashing with SHA-256 concentrates
-              entropy into a uniform full-entropy seed.
-            - **Reseeding (`reseed_counter`):** After `reseed_interval` requests, a DRBG requires
-              fresh NRBG entropy to bound exposure from one seed.
-            - **Backtracking Resistance (Forward Secrecy):** Stealing `(K, V)` *now* cannot reveal
-              *past* keys because `HMAC_DRBG_Update` overwrites `(K, V)` via one-way HMAC.
-            - **Prediction Resistance:** Stealing `(K, V)` *now* is neutralized once `reseed()`
-              mixes in fresh NRBG entropy for future outputs.
+            - **Conditioning:** SHA-256 compresses biased physical samples into a full-entropy seed.
+            - **Reseeding:** Limits outputs per seed before mixing in fresh NRBG entropy.
+            - **Backtracking Resistance:** One-way `_update()` prevents recovering past keys if `(K, V)` leaks.
+            - **Prediction Resistance:** Reseeding restores unpredictability for future outputs after compromise.
             """
         )
 
 with st.container(border=True):
-    st.subheader("4. Interactive `HMAC_DRBG` State & Reseed Counter Demo")
-    st.caption("Click **Generate 16 Bytes** 4 times to trigger the forced reseed limit (`reseed_interval = 3`).")
+    st.subheader("Live `HMAC_DRBG` Reseed Counter Demo")
+    st.caption("Click **Generate 16 Bytes** four times to observe forced reseed at `reseed_interval = 3`.")
 
     if "learn_drbg" not in st.session_state:
         st.session_state["learn_drbg"] = HMACDRBG(reseed_interval=3)
-        st.session_state["learn_drbg_msg"] = ("info", "Initialized educational HMAC_DRBG with reseed_interval = 3.")
+        st.session_state["learn_drbg_msg"] = ("info", "Initialized HMAC_DRBG with reseed_interval = 3.")
 
     drbg: HMACDRBG = st.session_state["learn_drbg"]
 
@@ -162,21 +108,15 @@ with st.container(border=True):
     if b1.button("Generate 16 Bytes", type="primary", use_container_width=True):
         try:
             sample = drbg.generate(16)
-            st.session_state["learn_drbg_msg"] = (
-                "success",
-                f"Generated 16 bytes: {sample.hex()} | reseed_counter is now {drbg.reseed_counter}",
-            )
+            st.session_state["learn_drbg_msg"] = ("success", f"Output: {sample.hex()} | counter = {drbg.reseed_counter}")
         except ReseedRequiredError as exc:
             st.session_state["learn_drbg_msg"] = ("error", str(exc))
 
-    if b2.button("Reseed with Fresh OS Entropy", use_container_width=True):
+    if b2.button("Reseed with OS Entropy", use_container_width=True):
         drbg.reseed(os.urandom(32), additional_input=b"ui-reseed")
-        st.session_state["learn_drbg_msg"] = (
-            "success",
-            "Reseeded with 256-bit os.urandom entropy! reseed_counter reset to 1.",
-        )
+        st.session_state["learn_drbg_msg"] = ("success", "Reseeded with os.urandom(32). Counter reset to 1.")
 
-    if b3.button("Reset Demo DRBG", use_container_width=True):
+    if b3.button("Reset Demo", use_container_width=True):
         st.session_state["learn_drbg"] = HMACDRBG(reseed_interval=3)
         st.session_state["learn_drbg_msg"] = ("info", "Reset DRBG instance.")
         st.rerun()
@@ -185,19 +125,13 @@ with st.container(border=True):
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Reseed Counter", f"{snap['reseed_counter']} / {snap['reseed_interval']}")
     m2.metric("Bytes Generated", snap["total_bytes_generated"])
-    m3.metric("SHA-256(K) prefix", snap["k_sha256_prefix"])
-    m4.metric("SHA-256(V) prefix", snap["v_sha256_prefix"])
+    m3.metric("K Hash", snap["k_sha256_prefix"])
+    m4.metric("V Hash", snap["v_sha256_prefix"])
 
     level, text = st.session_state["learn_drbg_msg"]
-    if level == "success":
-        st.success(text)
-    elif level == "error":
-        st.error(text)
-    else:
-        st.info(text)
+    getattr(st, level)(text)
 
 st.warning(
-    "**Honest Limitations:** (1) Passing NIST SP 800-22 or chi-square tests is statistical evidence, "
-    "never proof of security (`MTGen` passes too). (2) Our `HMAC_DRBG` is educational; production "
-    "software should always use audited OS CSPRNGs (`secrets`) or validated libraries (`cryptography`/OpenSSL)."
+    "**Limitations:** Passing NIST SP 800-22 is statistical evidence, not proof, of randomness. "
+    "This `HMAC_DRBG` implementation is educational; production software should use `secrets` or audited libraries."
 )
