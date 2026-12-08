@@ -18,16 +18,30 @@ ICON_PATH: Path = ASSETS_DIR / "entropylab_icon.svg"
 THEMES: dict[str, dict[str, str]] = {
     "Pure Black (Hacker Ops)": {
         "bg": "#000000",
-        "bg_pattern": "linear-gradient(rgba(0, 255, 102, 0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 102, 0.025) 1px, transparent 1px)",
+        "bg_pattern": "linear-gradient(rgba(0, 255, 102, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 102, 0.03) 1px, transparent 1px)",
         "bg_size": "28px 28px",
-        "surface": "#070B08",
-        "sidebar": "#030504",
-        "border": "#163822",
+        "surface": "#060A07",
+        "sidebar": "#030604",
+        "border": "#143821",
         "accent": "#00FF66",
         "secondary": "#00D4AA",
-        "text": "#E2FCE9",
+        "text": "#E6FCEF",
         "muted": "#6EE7B7",
         "font": "'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace",
+        "radius": "6px",
+    },
+    "Crimson Red Team": {
+        "bg": "#070203",
+        "bg_pattern": "radial-gradient(circle at 18% 12%, rgba(255, 46, 76, 0.14), transparent 40%), radial-gradient(circle at 84% 82%, rgba(220, 38, 38, 0.10), transparent 44%), linear-gradient(rgba(255, 46, 76, 0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 46, 76, 0.025) 1px, transparent 1px)",
+        "bg_size": "100% 100%, 100% 100%, 32px 32px, 32px 32px",
+        "surface": "#120709",
+        "sidebar": "#0C0405",
+        "border": "#42151C",
+        "accent": "#FF2E4C",
+        "secondary": "#FB7185",
+        "text": "#FFE4E8",
+        "muted": "#FDA4AF",
+        "font": "'Cascadia Code', 'Consolas', monospace",
         "radius": "6px",
     },
     "Pure Black (Minimal)": {
@@ -36,35 +50,21 @@ THEMES: dict[str, dict[str, str]] = {
         "bg_size": "auto",
         "surface": "#0A0A0A",
         "sidebar": "#050505",
-        "border": "#222222",
-        "accent": "#F0F6FC",
+        "border": "#262626",
+        "accent": "#F3F4F6",
         "secondary": "#38BDF8",
-        "text": "#F3F4F6",
+        "text": "#F9FAFB",
         "muted": "#9CA3AF",
         "font": "'Inter', 'Segoe UI', sans-serif",
         "radius": "6px",
     },
-    "Obsidian Slate": {
-        "bg": "#0B0F17",
-        "bg_pattern": "radial-gradient(circle at 18% 14%, rgba(0, 212, 170, 0.08), transparent 40%)",
-        "bg_size": "100% 100%",
-        "surface": "#121821",
-        "sidebar": "#070A10",
-        "border": "#253040",
-        "accent": "#00D4AA",
-        "secondary": "#38BDF8",
-        "text": "#E6EDF3",
-        "muted": "#8B949E",
-        "font": "'Inter', 'Segoe UI', sans-serif",
-        "radius": "8px",
-    },
-    "Deep Ocean": {
-        "bg": "#060B16",
-        "bg_pattern": "radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.10), transparent 42%)",
-        "bg_size": "100% 100%",
-        "surface": "#0D1526",
-        "sidebar": "#040811",
-        "border": "#1B2B48",
+    "Deep Ocean Mesh": {
+        "bg": "#050A14",
+        "bg_pattern": "radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.14), transparent 42%), radial-gradient(circle at 82% 80%, rgba(99, 102, 241, 0.12), transparent 44%)",
+        "bg_size": "100% 100%, 100% 100%",
+        "surface": "#0B1324",
+        "sidebar": "#070D1A",
+        "border": "#1D3254",
         "accent": "#38BDF8",
         "secondary": "#818CF8",
         "text": "#E2E8F0",
@@ -72,57 +72,109 @@ THEMES: dict[str, dict[str, str]] = {
         "font": "'Inter', 'Segoe UI', sans-serif",
         "radius": "8px",
     },
+    "Cyber Purple Glow": {
+        "bg": "#090612",
+        "bg_pattern": "radial-gradient(circle at 18% 15%, rgba(168, 85, 247, 0.15), transparent 42%), radial-gradient(circle at 82% 84%, rgba(236, 72, 153, 0.10), transparent 44%)",
+        "bg_size": "100% 100%, 100% 100%",
+        "surface": "#120D24",
+        "sidebar": "#0D091A",
+        "border": "#312359",
+        "accent": "#C084FC",
+        "secondary": "#F472B6",
+        "text": "#F3E8FF",
+        "muted": "#C4B5FD",
+        "font": "'Inter', 'Segoe UI', sans-serif",
+        "radius": "8px",
+    },
+    "Amber Radar": {
+        "bg": "#080602",
+        "bg_pattern": "radial-gradient(circle at 22% 16%, rgba(245, 158, 11, 0.12), transparent 42%), linear-gradient(rgba(245, 158, 11, 0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(245, 158, 11, 0.025) 1px, transparent 1px)",
+        "bg_size": "100% 100%, 30px 30px, 30px 30px",
+        "surface": "#120E05",
+        "sidebar": "#0C0903",
+        "border": "#3D2D0D",
+        "accent": "#F59E0B",
+        "secondary": "#FBBF24",
+        "text": "#FEF3C7",
+        "muted": "#FCD34D",
+        "font": "'Cascadia Code', 'Consolas', monospace",
+        "radius": "6px",
+    },
 }
 
 
 def get_theme_palette() -> dict[str, str]:
-    """Return the active theme color dictionary stored in session state."""
-    choice = st.session_state.get("ui_theme", "Pure Black (Hacker Ops)")
+    """Return the active theme color dictionary stored safely in session state."""
+    choice = st.session_state.get("persisted_theme", "Pure Black (Hacker Ops)")
     return THEMES.get(choice, THEMES["Pure Black (Hacker Ops)"])
 
 
 def apply_ui_polish() -> dict[str, str]:
-    """Render sidebar logo, theme selector, seamless top bar, and responsive CSS."""
+    """Render persistent theme selector, logo, seamless header, and responsive CSS."""
     if LOGO_PATH.exists() and ICON_PATH.exists():
         st.logo(str(LOGO_PATH), size="large", icon_image=str(ICON_PATH))
 
+    theme_names = list(THEMES.keys())
+    if "persisted_theme" not in st.session_state or st.session_state["persisted_theme"] not in THEMES:
+        st.session_state["persisted_theme"] = theme_names[0]
+
     with st.sidebar:
-        st.selectbox(
+        current_idx = theme_names.index(st.session_state["persisted_theme"])
+        # Avoid binding widget `key=` across multipage switches so Streamlit never resets it.
+        selected = st.selectbox(
             "Theme",
-            list(THEMES.keys()),
-            key="ui_theme",
-            help="Switch between Pure Black Hacker Ops, Pure Black Minimal, Obsidian, or Deep Ocean.",
+            theme_names,
+            index=current_idx,
+            help="Persists across all pages and tabs.",
         )
+        if selected != st.session_state["persisted_theme"]:
+            st.session_state["persisted_theme"] = selected
+            st.rerun()
 
     palette = get_theme_palette()
     bg_img = palette["bg_pattern"]
     st.markdown(
         f"""
         <style>
-        /* Remove Streamlit's solid top header strip so background flows seamlessly */
+        /* Seamless transparent top bar */
         header[data-testid="stHeader"],
-        .stAppHeader {{
+        .stAppHeader,
+        [data-testid="stToolbar"] {{
             background: transparent !important;
             border-bottom: none !important;
             box-shadow: none !important;
-        }}
-        [data-testid="stToolbar"] {{
-            background: transparent !important;
         }}
         [data-testid="stDecoration"] {{
             display: none !important;
         }}
 
-        .stApp {{
-            background-color: {palette['bg']};
-            background-image: {bg_img};
-            background-size: {palette['bg_size']};
-            color: {palette['text']};
+        /* Main app background + pattern across all containers */
+        html, body,
+        .stApp,
+        [data-testid="stAppViewContainer"],
+        [data-testid="stMain"] {{
+            background-color: {palette['bg']} !important;
+            background-image: {bg_img} !important;
+            background-size: {palette['bg_size']} !important;
+            background-attachment: fixed !important;
+            color: {palette['text']} !important;
+        }}
+
+        /* Sidebar full background & border override */
+        section[data-testid="stSidebar"],
+        section[data-testid="stSidebar"] > div,
+        [data-testid="stSidebarContent"],
+        [data-testid="stSidebarHeader"] {{
+            background-color: {palette['sidebar']} !important;
+            color: {palette['text']} !important;
         }}
         section[data-testid="stSidebar"] {{
-            background-color: {palette['sidebar']};
-            border-right: 1px solid {palette['border']};
+            border-right: 1px solid {palette['border']} !important;
         }}
+        [data-testid="stSidebarNavLink"] span {{
+            color: {palette['text']} !important;
+        }}
+
         .block-container {{
             padding-top: 2.3rem;
             padding-bottom: 2.4rem;
@@ -132,14 +184,16 @@ def apply_ui_polish() -> dict[str, str]:
         }}
 
         h1 {{
-            font-family: {palette['font']};
+            font-family: {palette['font']} !important;
             font-size: clamp(1.5rem, 2.6vw, 2.15rem) !important;
             letter-spacing: -0.01em;
             margin-top: 0 !important;
+            color: {palette['text']} !important;
         }}
         h2, h3, h4 {{
-            font-family: {palette['font']};
+            font-family: {palette['font']} !important;
             letter-spacing: -0.01em;
+            color: {palette['text']} !important;
         }}
         code, pre {{
             font-family: 'Cascadia Code', 'Consolas', monospace !important;
@@ -148,14 +202,15 @@ def apply_ui_polish() -> dict[str, str]:
         }}
 
         div[data-testid="stMetric"] {{
-            background-color: {palette['surface']};
-            border: 1px solid {palette['border']};
-            border-radius: {palette['radius']};
+            background-color: {palette['surface']} !important;
+            border: 1px solid {palette['border']} !important;
+            border-radius: {palette['radius']} !important;
             padding: 11px 14px;
             min-width: 0;
         }}
         div[data-testid="stMetricValue"] {{
             font-size: clamp(1.05rem, 1.9vw, 1.55rem) !important;
+            color: {palette['accent']} !important;
             white-space: normal !important;
             overflow-wrap: anywhere;
         }}
@@ -165,19 +220,23 @@ def apply_ui_polish() -> dict[str, str]:
 
         div[data-testid="stVerticalBlockBorderWrapper"] {{
             border-color: {palette['border']} !important;
-            background-color: {palette['surface']};
-            border-radius: {palette['radius']};
+            background-color: {palette['surface']} !important;
+            border-radius: {palette['radius']} !important;
         }}
         div[data-testid="stVerticalBlockBorderWrapper"]:hover {{
             border-color: {palette['accent']} !important;
         }}
         .stButton > button[kind="primary"] {{
-            background-color: {palette['accent']};
-            color: #000000;
-            border: none;
-            font-family: {palette['font']};
-            font-weight: 700;
-            border-radius: {palette['radius']};
+            background-color: {palette['accent']} !important;
+            color: #000000 !important;
+            border: none !important;
+            font-family: {palette['font']} !important;
+            font-weight: 700 !important;
+            border-radius: {palette['radius']} !important;
+        }}
+        .stTabs [aria-selected="true"] {{
+            color: {palette['accent']} !important;
+            border-bottom-color: {palette['accent']} !important;
         }}
         .step-tag {{
             display: inline-block;
